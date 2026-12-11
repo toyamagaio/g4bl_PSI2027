@@ -1,0 +1,75 @@
+# Parameters are supplied by exec_PSI.py.
+param histoFile=$output worldMaterial=$world_material
+physics $physics_list
+geometry nPoints=1000 tolerance=0.00005
+randomseed Set $seed
+beamlossntuple MuonLoss format=rootExtended require=PDGid==13 coordinates=global
+beam gaussian particle=$particle nEvents=$nevent beamZ=$beam_z beamX=$beam_x beamY=$beam_y meanMomentum=$bmom sigmaP=$bsigmaP sigmaX=$bsigmaX sigmaY=$bsigmaY sigmaXp=$bsigmaXp sigmaYp=$bsigmaYp
+
+if $beam_window_on==1
+    tubs BeamWindow outerRadius=$beam_window_r length=$beam_window_t material=KAPTON color=0.8,0.5,0
+    place BeamWindow z=$beam_window_z
+endif
+if $scinti1_on==1
+    detector Scinti1 width=$scinti_size height=$scinti_size length=$scinti1_t material=Scintillator coordinates=global color=0,0.8,1
+    place Scinti1 z=$scinti1_z
+endif
+
+if $chamber_on==1
+    tubs ChamberVac outerRadius=$chamber_r length=$chamber_l material=Vacuum color=0,0,0,0
+    tubs ChamberWall innerRadius=$chamber_r outerRadius=$chamber_r+$chamber_t length=$chamber_l material=$chamber_material color=0.5,0.5,0.5,0.2
+    place ChamberWall z=0
+    tubs EntranceFlange innerRadius=$vac_window_r outerRadius=$chamber_r+$chamber_t length=$chamber_t material=$chamber_material
+    place EntranceFlange z=-$chamber_l/2-$chamber_t/2
+    tubs ExitFlange innerRadius=$exit_port_r outerRadius=$chamber_r+$chamber_t length=$chamber_t material=$chamber_material
+    place ExitFlange z=$chamber_l/2+$chamber_t/2
+    tubs VacuumWindow outerRadius=$vac_window_r length=$vac_window_t material=Al color=0.8,0.8,0.8
+    place VacuumWindow z=-$chamber_l/2-$vac_window_t/2
+endif
+
+if $shield_on==1
+    box ShieldFace width=$shield_size height=$shield_size length=$shield_t material=Al
+    box ShieldSide width=$shield_size-2*$shield_t height=$shield_size length=$shield_t material=Al
+    tubs ShieldHole outerRadius=$shield_window_r length=$shield_t+0.1 material=Vacuum
+    boolean op=subtraction ShieldZ ShieldFace ShieldHole material=Al color=0,0.6,0
+    boolean op=subtraction ShieldX ShieldSide ShieldHole material=Al color=0,0.6,0
+    box ShieldY width=$shield_size-2*$shield_t height=$shield_size-2*$shield_t length=$shield_t material=Al color=0,0.6,0
+    place ShieldZ rename=ShieldFront z=-$shield_size/2+$shield_t/2 @PARENT@
+    place ShieldZ rename=ShieldBack z=$shield_size/2-$shield_t/2 @PARENT@
+    place ShieldX rename=ShieldPlusX x=$shield_size/2-$shield_t/2 z=0 rotation=Y90 @PARENT@
+    place ShieldX rename=ShieldMinusX x=-$shield_size/2+$shield_t/2 z=0 rotation=Y90 @PARENT@
+    place ShieldY rename=ShieldPlusY y=$shield_size/2-$shield_t/2 z=0 rotation=X90 @PARENT@
+    place ShieldY rename=ShieldMinusY y=-$shield_size/2+$shield_t/2 z=0 rotation=X90 @PARENT@
+    tubs ShieldAlWindow outerRadius=$shield_window_r length=$shield_al_t material=Al
+    place ShieldAlWindow rename=ShieldFrontWindow z=-$shield_size/2+$shield_t/2 @PARENT@
+    place ShieldAlWindow rename=ShieldBackWindow z=$shield_size/2-$shield_t/2 @PARENT@
+    tubs ShieldMylar outerRadius=$shield_window_r length=$shield_mylar_t material=MYLAR
+    tubs ShieldCoating outerRadius=$shield_window_r length=$shield_coating_t material=Al
+    place ShieldMylar rename=MylarPlusX x=$shield_size/2-$shield_t/2 z=0 rotation=Y90 @PARENT@
+    place ShieldMylar rename=MylarMinusX x=-$shield_size/2+$shield_t/2 z=0 rotation=Y90 @PARENT@
+    place ShieldCoating rename=AlPlusX x=$shield_size/2-$shield_t/2+$shield_mylar_t/2+$shield_coating_t/2 z=0 rotation=Y90 @PARENT@
+    place ShieldCoating rename=AlMinusX x=-$shield_size/2+$shield_t/2-$shield_mylar_t/2-$shield_coating_t/2 z=0 rotation=Y90 @PARENT@
+endif
+
+virtualdetector Monitor radius=$monitor_r length=0.001 coordinates=global color=0,0,0,0
+place Monitor rename=BeforeTarget z=-0.01 @PARENT@
+place Monitor rename=AfterTarget z=$target_t+0.01 @PARENT@
+if $target_on==1
+    detector Target width=$target_w height=$target_h length=$target_t material=$target_material coordinates=global perTrack=1 color=0.2,0.2,0.8
+    place Target z=$target_t/2 @PARENT@
+endif
+virtualdetector VD radius=$vd_r length=$vd_t coordinates=global color=0.8,0.3,0.2
+place VD x=$vd_x z=$vd_z rotation=Y90 @PARENT@
+
+detector SSBthin radius=$ssb_r length=$ssb_thin_t material=Si coordinates=global color=1,0.5,0
+detector SSBthick radius=$ssb_r length=$ssb_thick_t material=Si coordinates=global color=1,0.5,0
+place SSBthin x=$ssb_x z=$ssb_z rotation=Y$ssb_angle @PARENT@
+place SSBthick x=$ssb2_x z=$ssb2_z rotation=Y$ssb_angle @PARENT@
+
+if $chamber_on==1
+    place ChamberVac z=0
+endif
+
+detector DecayScinti width=$scinti_size height=$scinti_size length=$decay_scinti_t material=Scintillator coordinates=global color=0,0.8,1
+place DecayScinti rename=Scinti2 x=$decay_x z=$scinti2_z
+place DecayScinti rename=Scinti3 x=$decay_x z=$scinti3_z
